@@ -181,13 +181,28 @@ func setMemInfo(m *Metrics) {
 func setDiskSpace(path string, m *Metrics) {
 	var stat unix.Statfs_t
 	if err := unix.Statfs(path, &stat); err == nil {
-		total := stat.Blocks * uint64(stat.Bsize)
-		free := stat.Bavail * uint64(stat.Bsize)
-		used := total - free
+		// Calculate sizes based on block size
+		totalBlocks := stat.Blocks
+		freeBlocks := stat.Bfree     // Total free blocks (includes root reserved)
+		availBlocks := stat.Bavail   // Blocks available to non-root users
+
+		// 1. Total space is still the overall filesystem capacity
+		total := totalBlocks * uint64(stat.Bsize)
+
+		// 2. Used space is strictly total blocks minus all free blocks
+		used := (totalBlocks - freeBlocks) * uint64(stat.Bsize)
 
 		m.DiskTotalGB = round2(float64(total) / 1024 / 1024 / 1024)
 		m.DiskUsedGB = round2(float64(used) / 1024 / 1024 / 1024)
-		m.DiskUtilPct = round2((float64(used) / float64(total)) * 100)
+
+		// 3. For utilization percentage, df standard typically computes it relative 
+		// to the space actually usable by the user (Used / (Used + Available))
+		usableSpace := used + (availBlocks * uint64(stat.Bsize))
+		if usableSpace > 0 {
+			m.DiskUtilPct = round2((float64(used) / float64(usableSpace)) * 100)
+		} else {
+			m.DiskUtilPct = 0.0
+		}
 	}
 }
 
