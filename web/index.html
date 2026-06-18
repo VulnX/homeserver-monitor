@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homeserver Monitor</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Landing / File Upload -->
+  <div id="landing" class="landing">
+    <div class="landing-card">
+      <div class="landing-icon">📊</div>
+      <h1>Homeserver Monitor</h1>
+      <p>Drop your <code>.jsonl</code> log file to visualize system metrics</p>
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-zone-icon">📁</div>
+        <p>Drag & drop log file here</p>
+        <span class="drop-zone-hint">or click to browse</span>
+        <input type="file" id="fileInput" accept=".jsonl,.json,.log,.txt" hidden>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="dashboard hidden">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="logo">◈</span>
+        <h1>Homeserver Monitor</h1>
+      </div>
+      <div class="top-bar-center">
+        <div class="time-range-selector">
+          <button class="range-btn" data-hours="1">1H</button>
+          <button class="range-btn" data-hours="6">6H</button>
+          <button class="range-btn" data-hours="12">12H</button>
+          <button class="range-btn active" data-hours="24">24H</button>
+          <button class="range-btn" data-hours="168">7D</button>
+          <button class="range-btn" data-hours="0">ALL</button>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <span class="meta-info" id="metaInfo"></span>
+        <button class="btn-reload" id="btnReload" title="Load a different file">⟳</button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="summary-cards">
+      <div class="card summary-card" id="cardCPU">
+        <div class="card-label">CPU Usage</div>
+        <div class="card-value" id="valCPU">—</div>
+        <div class="card-sub" id="subCPU"></div>
+      </div>
+      <div class="card summary-card" id="cardRAM">
+        <div class="card-label">RAM Usage</div>
+        <div class="card-value" id="valRAM">—</div>
+        <div class="card-sub" id="subRAM"></div>
+      </div>
+      <div class="card summary-card" id="cardDisk">
+        <div class="card-label">Disk Usage</div>
+        <div class="card-value" id="valDisk">—</div>
+        <div class="card-sub" id="subDisk"></div>
+      </div>
+      <div class="card summary-card" id="cardPower">
+        <div class="card-label">CPU Power</div>
+        <div class="card-value" id="valPower">—</div>
+        <div class="card-sub" id="subPower"></div>
+      </div>
+      <div class="card summary-card" id="cardUptime">
+        <div class="card-label">Uptime</div>
+        <div class="card-value" id="valUptime">—</div>
+        <div class="card-sub" id="subUptime"></div>
+      </div>
+      <div class="card summary-card" id="cardNetwork">
+        <div class="card-label">Network</div>
+        <div class="card-value" id="valNetwork">—</div>
+        <div class="card-sub" id="subNetwork"></div>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="charts-grid">
+
+      <!-- CPU & Load -->
+      <div class="card chart-card wide">
+        <div class="card-header">
+          <h3>CPU Utilization & Load Averages</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartCPU"></canvas>
+        </div>
+      </div>
+
+      <!-- RAM -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <h3>Memory Usage</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartRAM"></canvas>
+        </div>
+      </div>
+
+      <!-- RAM Gauge -->
+      <div class="card chart-card narrow">
+        <div class="card-header">
+          <h3>RAM Allocation</h3>
+        </div>
+        <div class="chart-container chart-container-doughnut">
+          <canvas id="chartRAMGauge"></canvas>
+        </div>
+      </div>
+
+      <!-- Disk Space Trend -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <h3>Disk Usage Trend</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartDisk"></canvas>
+        </div>
+      </div>
+
+      <!-- Disk Gauge -->
+      <div class="card chart-card narrow">
+        <div class="card-header">
+          <h3>Disk Allocation</h3>
+        </div>
+        <div class="chart-container chart-container-doughnut">
+          <canvas id="chartDiskGauge"></canvas>
+        </div>
+      </div>
+
+      <!-- Network -->
+      <div class="card chart-card wide">
+        <div class="card-header">
+          <h3>Network Traffic</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartNetwork"></canvas>
+        </div>
+      </div>
+
+      <!-- CPU Temps -->
+      <div class="card chart-card wide">
+        <div class="card-header">
+          <h3>Core Temperatures</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartTemps"></canvas>
+        </div>
+      </div>
+
+      <!-- CPU Power -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <h3>CPU Power Draw</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartPower"></canvas>
+        </div>
+      </div>
+
+      <!-- Uptime -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <h3>System Uptime</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartUptime"></canvas>
+        </div>
+      </div>
+
+      <!-- Disk Health -->
+      <div class="card chart-card wide">
+        <div class="card-header">
+          <h3>Disk Health (SMART)</h3>
+        </div>
+        <div class="disk-health-content" id="diskHealthContent">
+          <p class="no-data">No data loaded</p>
+        </div>
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      <span>Homeserver Monitor Dashboard — data from <span id="footerFile"></span></span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
